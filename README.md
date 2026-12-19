@@ -22,3 +22,4 @@ https://iamjrbro.github.io/dreamland/
 
 > Protótipo inicial: mundo explorável, personagem original estilizado, cenário, coleta de 5 estrelas, controles desktop e mobile.
 A tela inicial permite escolher nome, gênero e aparência. As escolhas ficam salvas no navegador quando disponível. A música começa ao entrar no jardim e pode ser desligada no canto superior direito. Siga a seta para encontrar as cinco estrelas.
+Use Mapa ou Esc para pausar, localizar estrelas e trocar de visual. O navegador salva a posição e a coleta localmente, quando o armazenamento está disponível. Complete o jardim para liberar a coroa.

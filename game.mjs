@@ -58,7 +58,7 @@ function press(code){
   if(running && code==='Space' && height===0 && velocity===0) velocity=6;
 }
 addEventListener('keydown',e=>{
-  if(!running || !/^(Arrow(Up|Down|Left|Right)|Space|Key[WASD])$/.test(e.code)) return;
+  if(!running || paused || !/^(Arrow(Up|Down|Left|Right)|Space|Key[WASD])$/.test(e.code)) return;
   e.preventDefault();
   if(!e.repeat) press(e.code);
   keys.add(e.code);
@@ -88,6 +88,14 @@ start.onclick=()=>{ play(); host.appendChild(renderer.domElement); scene.add(pla
   camera.position.set(0,7.5,14);
   for(const s of stars) s.group.visible=true;
   updateQuest();
+  if(checkpoint){
+    const {x,z,found}=checkpoint;
+    player.position.set(x,.16,z);
+    camera.position.set(x,7.5,z+10);
+    stars.forEach(({group},i)=>group.visible=!found.includes(i));
+    count=found.length;
+    updateQuest();
+  }
   intro.style.display='none';
   running=true; resize();
 };
@@ -119,13 +127,21 @@ function update(dt,t){
     if(Math.hypot(x-p.x,z-p.z)>1) continue;
     group.visible=false;
     count++;
+    if(enabled && audio)note(76+count*2,.07);
+    if(count<stars.length)saveGame();
     updateQuest();
     clearTimeout(timer);
     if(count===stars.length){
       running=false;
+      checkpoint=null;
+      try{localStorage.removeItem(saveKey)}catch{}
+      ui('reward').hidden=false;
+      ui('crown').checked=true;
+      crown.visible=true;
+      try{localStorage.setItem('dreamland-crown','on')}catch{}
       toast.classList.remove('show');
       document.querySelector('.card h1').textContent=ui('nameTag').textContent+', você conseguiu!';
-      document.querySelector('.card p').textContent='Você encontrou as cinco estrelas do jardim. ✨';
+      document.querySelector('.card p').textContent='Você encontrou as cinco estrelas e ganhou uma coroa! 👑';
       start.textContent='Jogar de novo';
       intro.style.display='grid';
       showAvatar(); intro.scrollTop=0;
@@ -223,7 +239,7 @@ function resize(){
  if(!running){
    const w=preview.clientWidth,h=preview.clientHeight;
    if(!w||!h)return;
-   const scale=Math.max(1.22,1.04*h/w);
+   const scale=Math.max(1.29,1.04*h/w);
    Object.assign(lens,{left:-scale*w/h,right:scale*w/h,top:scale,bottom:-scale});
    lens.updateProjectionMatrix();
    renderer.setSize(w,h);
@@ -256,10 +272,95 @@ function guide(){
  const label='⭐ '+count+'/'+stars.length+' '+arrows[(Math.round(angle*4/Math.PI)+8)%8];
  if(quest.textContent!==label)quest.textContent=label;
 }
+
+const saveKey='dreamland-progress-v1';
+let checkpoint=null, paused=false, saveTime=0;
+const atlas=ui('atlas');
+const crown=new THREE.Group();
+const gold=mat('#ffc42b',.35);
+const band=new THREE.Mesh(new THREE.TorusGeometry(.34,.045,8,24),gold);
+band.rotation.x=Math.PI/2;
+crown.add(band);
+for(let i=0;i<6;i++){
+ const a=i*Math.PI/3;
+ const spike=new THREE.Mesh(new THREE.ConeGeometry(.105,.23,6),gold);
+ spike.position.set(.34*Math.sin(a),.09,.34*Math.cos(a));
+ crown.add(spike);
+}
+crown.position.set(0,1.65,.04);
+player.add(crown);
+crown.visible=false;
+try{
+ const reward=localStorage.getItem('dreamland-crown');
+ ui('reward').hidden=!reward;
+ crown.visible=ui('crown').checked=reward==='on';
+ const data=JSON.parse(localStorage.getItem(saveKey));
+ if(data && Number.isFinite(data.x)&&Number.isFinite(data.z)&&Math.abs(data.x)<=17&&
+    data.z>=-22&&data.z<=17&&!blocked(data.x,data.z)&&Array.isArray(data.found)&&
+    data.found.length<stars.length&&new Set(data.found).size===data.found.length&&
+    data.found.every(i=>Number.isInteger(i)&&i>=0&&i<stars.length)){
+   checkpoint=data;
+   start.textContent='Continuar · '+data.found.length+'/5 ⭐';
+ }
+}catch{}
+ui('crown').onchange=()=>{
+ crown.visible=ui('crown').checked;
+ try{localStorage.setItem('dreamland-crown',crown.visible?'on':'off')}catch{}
+};
+function saveGame(){
+ if(!running)return;
+ const {x,z}=player.position;
+ checkpoint={x,z,found:stars.flatMap(({group},i)=>group.visible?[]:[i])};
+ try{localStorage.setItem(saveKey,JSON.stringify(checkpoint))}catch{}
+}
+function pauseGame(){
+ if(!running||paused)return;
+ saveGame();
+ paused=true;
+ clearInput();
+ audio?.suspend();
+ const {x,z}=player.position;
+ ui('map').innerHTML='<rect x="-2.5" y="-19" width="5" height="38" fill="#ead6af"/>'+
+ '<path d="M-12 -11v-4l2 -1 2 1v4Z" fill="#b56068"/><rect x="4" y=".6" width="2" height=".8" fill="#85523d"/>'+
+ trees.map(t=>'<circle cx="'+t.x+'" cy="'+t.z+'" r=".85" fill="#56946b"/>').join('')+
+ stars.filter(s=>s.group.visible).map(({group:g})=>'<path transform="translate('+g.position.x+' '+g.position.z+')" d="M0 -1.6 .45 -.5 1.6 -.5 .7 .3 1 1.5 0 .8 -1 1.5 -.7 .3 -1.6 -.5 -.45 -.5Z" fill="#ffeb67" stroke="#996021" stroke-width=".16"/>').join('')+
+ '<circle cx="'+x+'" cy="'+z+'" r=".95" fill="#2864cb" stroke="white" stroke-width=".3"/>';
+ atlas.showModal();
+}
+function resumeGame(){
+ atlas.close();
+ paused=false;
+ clearInput();
+ play();
+ ui('pause').blur();
+}
+ui('pause').onclick=pauseGame;
+ui('resume').onclick=resumeGame;
+atlas.oncancel=e=>{e.preventDefault();resumeGame()};
+ui('edit').onclick=()=>{
+ atlas.close();
+ running=paused=false;
+ toast.classList.remove('show');
+ document.querySelector('.card h1').textContent='Dreamland 🌷';
+ document.querySelector('.card p').textContent='Mude seu visual e continue de onde parou.';
+ start.textContent='Continuar · '+count+'/5 ⭐';
+ intro.style.display='grid';
+ intro.scrollTop=0;
+ showAvatar();
+};
+addEventListener('keydown',e=>{
+ if(e.code==='Escape'&&running&&!paused&&!e.repeat){e.preventDefault();pauseGame()}
+});
+addEventListener('pagehide',saveGame);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.05);
- if(running)update(dt,clock.elapsedTime);
+ if(paused)return;
+ if(running){
+   update(dt,clock.elapsedTime);
+   if(clock.elapsedTime-saveTime>2){saveGame();saveTime=clock.elapsedTime}
+ }
  if(!running){
    player.rotation.y=.21*Math.sin(clock.elapsedTime*1.5);
    renderer.render(portrait,lens);

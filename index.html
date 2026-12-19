@@ -51,9 +51,23 @@ select,input{padding:6px}
 }
 @media(max-height:670px),(max-width:920px){#intro{padding-top:max(66px,calc(env(safe-area-inset-top) + 54px))}}
 @media(max-height:480px){.pad{grid-template-columns:repeat(3,44px)}.mobile{bottom:max(6px,env(safe-area-inset-bottom))}}
+
+#pause{pointer-events:auto;background:#fffdf1;white-space:nowrap}
+#hud{gap:5px}
+#quest{padding:10px 8px}
+#atlas{width:min(92vw,370px);border:0;border-radius:24px;background:#fffcf4;color:inherit;text-align:center;padding:18px;max-height:92dvh}
+#atlas::backdrop{background:#12353099}
+#atlas h2{margin:0}
+#map{display:block;height:min(40dvh,300px);margin:10px auto;border-radius:16px;background:#acd4aa}
+#atlas button{width:100%;margin-top:6px}
+#resume{background:#286657;color:white}
+#reward{display:block;margin:10px 0}
+#reward input{display:inline;width:auto}
+[hidden]{display:none!important}
+@media(max-width:440px){#nameTag{display:none}#music,#pause{padding:10px;font-size:14px}#hud{right:110px}}
 </style>
 <div id="game"></div>
-<div id="hud"><span id="quest"></span><span id="nameTag"></span></div>
+<div id="hud"><span id="quest"></span><button id="pause">Ⅱ Mapa</button><span id="nameTag"></span></div>
 <div class="mobile"><div class="pad"><button data-k="ArrowUp">↑</button><button data-k="ArrowLeft">←</button><button data-k="ArrowDown">↓</button><button data-k="ArrowRight">→</button></div><button class="jump" data-k="Space">Pular</button></div>
 <div id="toast" role="status">✨ Você encontrou uma estrela!</div>
 <div id="intro"><main class="card">
@@ -68,8 +82,16 @@ select,input{padding:6px}
 <label>Roupa<select id="outfit"><option>Moletom</option><option>Vestido</option><option>Jardineira</option></select></label>
 <label>Cor da roupa<select id="fabric"><option value="#a992de">Lilás</option><option value="#ef7891">Rosa</option><option value="#5297db">Azul</option><option value="#60ba86">Verde</option><option value="#ffba42">Mel</option></select></label>
 </div></div>
-<div id="guide"><span class="desktop">Ande com WASD ou as setas e pule com Espaço.</span><span class="touch">Segure as setas para andar. Toque em Pular com o outro dedo.</span> A seta ao lado do contador aponta para a estrela mais próxima. Explore sem limite de tempo!</div>
+<label id="reward" hidden><input type="checkbox" id="crown"> Usar coroa de estrelas</label><div id="guide"><span class="desktop">Ande com WASD ou as setas e pule com Espaço.</span><span class="touch">Segure as setas para andar. Toque em Pular com o outro dedo.</span> A seta ao lado do contador aponta para a estrela mais próxima. Abra o mapa para pausar. Encontre as cinco estrelas para ganhar uma coroa!</div>
 <button id="start">Entrar no jardim →</button>
 </main></div>
 <button id="music" aria-pressed="true">♫ Música ✓</button>
+
+<dialog id="atlas" aria-labelledby="mapTitle">
+<h2 id="mapTitle">Jardim em pausa</h2>
+<svg id="map" viewBox="-18 -23 36 41" role="img" aria-label="Mapa do jardim"></svg>
+<div>🔵 Você · ⭐ Estrelas restantes</div>
+<button id="resume">Continuar</button>
+<button id="edit">Voltar ao personagem</button>
+</dialog>
 <script type="module" src="./game.mjs"></script></html>
