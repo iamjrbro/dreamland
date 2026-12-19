@@ -1,0 +1,23 @@
+# Dreamland 🌷☁️
+
+Uma primeira demo jogável de um pequeno mundo 3D feito com Three.js.
+
+## Jogar localmente
+Como o projeto usa ES Modules, sirva a pasta com um servidor HTTP (por exemplo, Live Server no VS Code) e abra `index.html`.
+
+## Controles
+- WASD ou setas: movimentar
+- Espaço: pular
+- Celular: controles na tela
+
+## Publicar no GitHub Pages
+O workflow em `.github/workflows/pages.yml` publica automaticamente o conteúdo da raiz sempre que houver push na branch `main`.
+
+Depois do primeiro deploy, acesse **Settings → Pages** para conferir a fonte GitHub Actions. A URL será:
+https://iamjrbro.github.io/dreamland/
+
+## Stack
+- Three.js via CDN
+- HTML, CSS e JavaScript nativo
+
+> Protótipo inicial: mundo explorável, personagem original estilizado, cenário, coleta de 5 estrelas, controles desktop e mobile.
