@@ -11,8 +11,8 @@ try {
  document.querySelector('#start').hidden=true;
  throw error;
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight('#fff7e6','#6c927e',2));const sun=new THREE.DirectionalLight('#fff2cf',2.5);sun.position.set(-8,15,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight('#fff7e6','#6c927e',2));const sun=new THREE.DirectionalLight('#fff2cf',2.5);sun.position.set(-8,15,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24});
 sun.position.multiplyScalar(2);
 sun.shadow.normalBias=.025;
 scene.add(sun);
@@ -80,7 +80,7 @@ function updateQuest(){
   quest.textContent='⭐ Estrelas · '+count+' / '+stars.length;
 }
 updateQuest();
-start.onclick=()=>{
+start.onclick=()=>{ play(); host.appendChild(renderer.domElement); scene.add(player);
   clearInput();
   height=velocity=count=0;
   player.position.set(0,.16,4);
@@ -89,7 +89,7 @@ start.onclick=()=>{
   for(const s of stars) s.group.visible=true;
   updateQuest();
   intro.style.display='none';
-  running=true;
+  running=true; resize();
 };
 function blocked(x,z){
   return (Math.abs(x+10)<2.42 && Math.abs(z+13)<1.98) ||
@@ -124,11 +124,11 @@ function update(dt,t){
     if(count===stars.length){
       running=false;
       toast.classList.remove('show');
-      document.querySelector('.card h1').textContent='Jardim completo!';
+      document.querySelector('.card h1').textContent=ui('nameTag').textContent+', você conseguiu!';
       document.querySelector('.card p').textContent='Você encontrou as cinco estrelas do jardim. ✨';
       start.textContent='Jogar de novo';
       intro.style.display='grid';
-      start.focus();
+      showAvatar(); intro.scrollTop=0;
       return;
     }
     toast.classList.add('show');
@@ -136,18 +136,139 @@ function update(dt,t){
   }
 }
 const clock=new THREE.Clock(), desired=new THREE.Vector3();
+const ui=id=>document.getElementById(id);
+const preview=ui('preview'), portrait=new THREE.Scene();
+portrait.background=new THREE.Color('#c9eade');
+portrait.add(new THREE.HemisphereLight(0xfff7ef,0xffdecc,2));
+const light=new THREE.DirectionalLight(0xffffff,2);
+light.position.set(3,5,5);
+portrait.add(light);
+const lens=new THREE.OrthographicCamera(-1,1,1,-1,.1,20);
+lens.position.set(0,.78,5);
+const extras=new THREE.Group();
+player.add(extras);
+const hairMaterial=mat('#433433');
+for(const part of player.children.slice(6,9)) part.material=hairMaterial;
+const controls=[...document.querySelectorAll('.fields input,.fields select')];
+try{
+ const saved=JSON.parse(localStorage.getItem('dreamland-avatar')||'{}');
+ for(const el of controls) if(saved[el.id]) el.value=saved[el.id];
+}catch{}
+function dress(){
+ const value=id=>ui(id).value;
+ player.children[0].material.color.set(value('skin'));
+ const cloth=player.children[1].material;
+ cloth.color.set(value('fabric'));
+ hairMaterial.color.set(value('color'));
+ for(const part of player.children.slice(6,9)) part.visible=value('hair')!=='Raspado';
+ for(const part of extras.children) part.geometry.dispose();
+ extras.clear();
+ for(const side of [-1,1]){
+   if(value('hair')==='Longo') ball(extras,.47*side,.92,-.14,.19,.66,.32,hairMaterial);
+   if(value('hair')==='Coques') ball(extras,.46*side,1.58,-.07,.26,.26,.26,hairMaterial);
+   if(value('outfit')==='Jardineira'){
+     box(extras,.17*side,.62,.29,.09,.37,.09,white);
+     ball(extras,.17*side,.55,.35,.045,.045,.03,wood);
+   }
+ }
+ if(value('hair')==='Cacheado'){
+   for(let i=0;i<12;i++) ball(extras,.47*Math.cos(i*Math.PI/6),1.44+.05*Math.cos(i*3),.39*Math.sin(i*Math.PI/6),.19,.2,.19,hairMaterial);
+ }
+ if(value('outfit')==='Vestido'){
+   const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.34,.61,.46,24),cloth);
+   skirt.position.y=.27;
+   extras.add(skirt);
+ }else if(value('outfit')==='Jardineira'){
+   ball(extras,0,.26,0,.44,.27,.36,white);
+ }else ball(extras,0,.34,.31,.22,.11,.06,white);
+ ui('nameTag').textContent=value('nickname').trim()||'Lumi';
+ try{localStorage.setItem('dreamland-avatar',JSON.stringify(Object.fromEntries(controls.map(el=>[el.id,el.value]))))}catch{}
+}
+controls.forEach(el=>el.oninput=dress);
+dress();
+let audio,beat=0,enabled=true;
+const melody=[72,76,79,0,81,79,76,0,74,77,81,84,83,79,0,0,76,79,84,0,83,81,79,76,74,77,76,74,72,0,0,0];
+function note(n,volume){
+ const osc=audio.createOscillator(), gain=audio.createGain(), t=audio.currentTime;
+ osc.frequency.value=440*2**((n-69)/12);
+ gain.gain.setValueAtTime(0,t);
+ gain.gain.linearRampToValueAtTime(volume,t+.035);
+ gain.gain.exponentialRampToValueAtTime(.0001,t+1.2);
+ osc.connect(gain).connect(audio.destination);
+ osc.start();osc.stop(t+1.25);
+}
+function play(){
+ if(!enabled||!window.AudioContext)return;
+ try{
+   if(!audio){
+     audio=new AudioContext();
+     setInterval(()=>{
+       if(!enabled||document.hidden||audio.state!=='running')return;
+       if(beat%4===0)note([48,53,50,55,48,53,55,48][beat/4],.035);
+       if(melody[beat])note(melody[beat],.045);
+       beat=(beat+1)%melody.length;
+     },320);
+   }
+   audio.resume();
+ }catch{}
+}
+ui('music').onclick=()=>{
+ enabled=!enabled;
+ ui('music').setAttribute('aria-pressed',String(enabled));
+ ui('music').textContent=enabled?'♫ Música ✓':'♫ Sem som';
+ if(enabled)play();else audio?.suspend();
+ ui('music').blur();
+};
+function resize(){
+ if(!running){
+   const w=preview.clientWidth,h=preview.clientHeight;
+   if(!w||!h)return;
+   const scale=Math.max(1.22,1.04*h/w);
+   Object.assign(lens,{left:-scale*w/h,right:scale*w/h,top:scale,bottom:-scale});
+   lens.updateProjectionMatrix();
+   renderer.setSize(w,h);
+ }else{
+   camera.aspect=innerWidth/innerHeight;
+   camera.updateProjectionMatrix();
+   renderer.setSize(innerWidth,innerHeight);
+ }
+}
+function showAvatar(){
+ preview.appendChild(renderer.domElement);
+ portrait.add(player);
+ player.position.set(0,0,0);
+ player.rotation.y=0;
+ resize();
+}
+showAvatar();
+new ResizeObserver(()=>{if(!running)resize()}).observe(preview);
+addEventListener('resize',resize);
+const arrows=['→','↘','↓','↙','←','↖','↑','↗'];
+function guide(){
+ const p=player.position;
+ let nearest=Infinity,angle=0;
+ for(const {group} of stars){
+   if(!group.visible)continue;
+   const dx=group.position.x-p.x,dz=group.position.z-p.z;
+   const distance=Math.hypot(dx,dz);
+   if(distance<nearest){nearest=distance;angle=Math.atan2(dz,dx)}
+ }
+ const label='⭐ '+count+'/'+stars.length+' '+arrows[(Math.round(angle*4/Math.PI)+8)%8];
+ if(quest.textContent!==label)quest.textContent=label;
+}
 function animate(){
-  requestAnimationFrame(animate);
-  const dt=Math.min(clock.getDelta(),.05);
-  if(running) update(dt,clock.elapsedTime);
-  const {x,z}=player.position;
-  camera.position.lerp(desired.set(x,7.5,z+10),1-Math.pow(.001,dt));
-  camera.lookAt(x,.85,z);
-  renderer.render(scene,camera);
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+ if(running)update(dt,clock.elapsedTime);
+ if(!running){
+   player.rotation.y=.21*Math.sin(clock.elapsedTime*1.5);
+   renderer.render(portrait,lens);
+   return;
+ }
+ guide();
+ const {x,z}=player.position;
+ camera.position.lerp(desired.set(x,7.5,z+10),1-Math.pow(.001,dt));
+ camera.lookAt(x,.85,z);
+ renderer.render(scene,camera);
 }
 animate();
-addEventListener('resize',()=>{
-  camera.aspect=innerWidth/innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);
-});

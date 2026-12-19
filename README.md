@@ -21,3 +21,4 @@ https://iamjrbro.github.io/dreamland/
 - HTML, CSS e JavaScript nativo
 
 > Protótipo inicial: mundo explorável, personagem original estilizado, cenário, coleta de 5 estrelas, controles desktop e mobile.
+A tela inicial permite escolher nome, gênero e aparência. As escolhas ficam salvas no navegador quando disponível. A música começa ao entrar no jardim e pode ser desligada no canto superior direito. Siga a seta para encontrar as cinco estrelas.

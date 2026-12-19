@@ -1,29 +1,75 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#b7d8c4"><title>Dreamland — Um pequeno mundo</title>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d9eee4">
+<title>Dreamland · Jardim das estrelas</title>
 <style>
-:root{--ink:#344d49;--cream:#fff9ed;--mint:#b7d8c4;--pink:#efb6bd}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Nunito,system-ui,sans-serif;background:#b8d9d0;color:var(--ink)}#game{position:fixed;inset:0}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none;padding:clamp(12px,3vw,28px);display:flex;flex-direction:column;justify-content:space-between}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.brand,.quest,.hint,.panel{background:#fff9eddf;border:2px solid #ffffffb0;box-shadow:0 8px 24px #38544a20;backdrop-filter:blur(8px);border-radius:18px;padding:10px 15px}.brand b{font-size:clamp(17px,3vw,24px);letter-spacing:.4px}.brand small{display:block;font-size:11px;font-weight:800;opacity:.65;letter-spacing:1.3px}.quest{font-size:13px;font-weight:800}.bottom{display:flex;justify-content:space-between;align-items:end;gap:12px}.hint{font-size:12px;font-weight:800;max-width:320px}.stats{display:flex;gap:8px}.stat{background:#fff9eddf;border-radius:14px;padding:9px 12px;font-weight:900;font-size:13px}.overlay{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#304f4b40,#304f4b80);padding:20px;z-index:5}.card{width:min(440px,100%);background:var(--cream);border:3px solid white;border-radius:28px;padding:28px;text-align:center;box-shadow:0 24px 80px #1d393950}.logo{font-size:52px;line-height:1.1}.card h1{font-size:36px;margin:8px 0 4px}.card p{line-height:1.55;margin:8px 0 20px;color:#61756e}.btn{pointer-events:auto;border:0;background:#679c83;color:white;font:900 16px system-ui;padding:14px 25px;border-radius:999px;box-shadow:0 5px 0 #47745e;cursor:pointer}.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #47745e}.sub{font-size:11px!important;margin-top:18px!important;opacity:.7}.mobile{position:fixed;bottom:24px;left:20px;display:none;gap:8px;z-index:2;pointer-events:auto}.pad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px);gap:4px}.pad button,.jump{border:1px solid #fff;background:#fff9edcc;color:#3f6556;border-radius:13px;font-size:18px;font-weight:900}.pad button:nth-child(1){grid-column:2}.pad button:nth-child(2){grid-column:1;grid-row:2}.pad button:nth-child(3){grid-column:2;grid-row:2}.pad button:nth-child(4){grid-column:3;grid-row:2}.jump{width:58px;height:58px;align-self:end;border-radius:50%;font-size:12px}.toast{position:fixed;left:50%;top:22%;transform:translate(-50%,-10px);background:#fff9ed;padding:12px 18px;border-radius:16px;font-weight:900;opacity:0;transition:.25s;pointer-events:none;z-index:3}.toast.show{opacity:1;transform:translate(-50%,0)}@media(max-width:700px){.mobile{display:flex}.hint{max-width:190px;font-size:10px}.quest{font-size:11px}.bottom{align-items:end}.stats{flex-direction:column;gap:5px}.stat{padding:7px 9px;font-size:11px}}
-
-.overlay{overflow:auto}
-.btn{background:#39745c}
-.mobile{right:20px;justify-content:space-between;touch-action:none;user-select:none}
-.mobile button:active{background:#ffd99b}
-.toast{width:max-content;max-width:90%;text-align:center}
-@media(max-width:700px),(any-pointer:coarse){
-.mobile{display:flex}.bottom,.brand small{display:none}
-.brand,.quest{font-size:12px;padding:8px}.brand b{font-size:14px}
+*{box-sizing:border-box}
+body{margin:0;font:600 15px/1.4 system-ui;color:#244e48;background:#cce7dc;overflow:hidden}
+canvas{display:block}
+#game,#intro{position:fixed;inset:0}
+#intro{z-index:4;overflow:auto;display:grid;place-items:center;background:radial-gradient(ellipse at 10% 20%,#fff9da,transparent 48%),linear-gradient(140deg,#b2e3d1,#dcd6fa);padding: max(14px,env(safe-area-inset-top)) 12px max(18px,env(safe-area-inset-bottom))}
+.card{background:#fffcf4;border:3px solid white;border-radius:28px;padding:clamp(14px,3vw,28px);width:min(100%,640px);box-shadow:0 16px 50px #36596422}
+h1{font-size:clamp(24px,5vw,34px);margin:0;letter-spacing:-1px}
+p{margin:6px 0 14px;font-weight:500}
+#editor{display:grid;grid-template-columns:2fr 3fr;gap:16px}
+#preview{border-radius:22px;overflow:hidden;position:relative;min-height:145px;background:#c8eadf}
+#preview canvas{position:absolute;inset:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+label{font-size:13px}
+label:first-child{grid-column:1/-1}
+button,input,select{font:inherit;color:inherit;border:1px solid #cfddd5;border-radius:12px;background:white;padding:9px;cursor:pointer}
+input,select{display:block;width:100%;font-size:16px;margin-top:3px}
+input{cursor:text}
+#start{width:100%;background:#286657;color:white;font-size:17px;font-weight:800;padding:13px;border-radius:18px}
+#guide{font-size:14px;margin:14px 0}
+#hud,.mobile{position:fixed;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;gap:8px;align-items:center}
+#hud{top:max(14px,env(safe-area-inset-top));pointer-events:none}
+#quest,#nameTag,#toast,#music,.mobile button{background:#fffdf1ed;border-radius:18px;padding:10px 13px;box-shadow:0 4px 12px #25453620}
+#nameTag{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#quest{white-space:nowrap}
+#music{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));z-index:6}
+#hud{right:130px}
+#toast{position:fixed;top:22%;left:50%;transform:translateX(-50%);opacity:0;pointer-events:none;text-align:center}
+#toast.show{opacity:1}
+.mobile{display:none;bottom:max(16px,env(safe-area-inset-bottom));justify-content:space-between;align-items:end;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad{display:grid;grid-template-columns:repeat(3,clamp(46px,14vw,60px));gap:4px}
+.mobile button{padding:0;aspect-ratio:1;font-size:22px}
+.pad button:first-child{grid-column:2}
+.pad button:nth-child(2){grid-column:1}
+.mobile .jump{width:68px;font-size:14px;border-radius:50%;background:#ffdb94}
+.mobile button:active{background:#ffc6bb}
+.touch{display:none}
+@media(any-pointer:coarse),(max-width:700px){.mobile{display:flex}.touch{display:inline}.desktop{display:none}#intro{padding-top:max(66px,calc(env(safe-area-inset-top) + 54px))}}
+@media(max-width:520px) and (orientation:portrait){
+#editor{grid-template-columns:1fr;gap:8px}
+#preview{min-height:clamp(128px,20dvh,200px)}
+.fields{gap:6px}
+select,input{padding:6px}
+#nameTag{font-size:13px}
 }
-@media(max-height:480px){
-.card{padding:12px}.logo,.sub{display:none}.card h1{font-size:24px}
-.mobile{bottom:10px}.toast{top:28%}
-}
+@media(max-height:670px),(max-width:920px){#intro{padding-top:max(66px,calc(env(safe-area-inset-top) + 54px))}}
+@media(max-height:480px){.pad{grid-template-columns:repeat(3,44px)}.mobile{bottom:max(6px,env(safe-area-inset-bottom))}}
 </style>
-</head><body><div id="game"></div>
-<div id="hud"><div class="top"><div class="brand"><small>UM PEQUENO MUNDO</small><b>☁️ DREAMLAND</b></div><div class="quest" id="quest">✦ Encontre as estrelinhas: 0 / 5</div></div><div class="bottom"><div class="hint">WASD / setas para andar · Espaço para pular<br>Explore o jardim e encontre 5 estrelinhas ✨</div><div class="stats"><div class="stat">🌼 Jardim tranquilo</div><div class="stat">☀️ Dia 01</div></div></div></div>
-<div class="mobile"><div class="pad"><button data-k="ArrowUp">↑</button><button data-k="ArrowLeft">←</button><button data-k="ArrowDown">↓</button><button data-k="ArrowRight">→</button></div><button class="jump" data-k="Space">PULAR</button></div>
-<div class="toast" id="toast" role="status">✨ Você encontrou uma estrelinha!</div>
-<div class="overlay" id="intro"><div class="card"><div class="logo">🌷☁️🌷</div><h1>Dreamland</h1><p>Um cantinho tranquilo feito para explorar. Caminhe pelo jardim, encontre estrelinhas escondidas e aproveite o dia.</p><button class="btn" id="start">Entrar no mundo ✨</button><p class="sub">Use WASD ou as setas e pule com Espaço. No celular, use os botões na tela.</p></div></div>
-<script type="module" src="./game.mjs"></script></body></html>
+<div id="game"></div>
+<div id="hud"><span id="quest"></span><span id="nameTag"></span></div>
+<div class="mobile"><div class="pad"><button data-k="ArrowUp">↑</button><button data-k="ArrowLeft">←</button><button data-k="ArrowDown">↓</button><button data-k="ArrowRight">→</button></div><button class="jump" data-k="Space">Pular</button></div>
+<div id="toast" role="status">✨ Você encontrou uma estrela!</div>
+<div id="intro"><main class="card">
+<h1>Dreamland 🌷</h1>
+<p>Crie seu personagem e encontre as 5 estrelas douradas escondidas no jardim. Aproxime-se de cada uma para coletá-la.</p>
+<div id="editor"><div id="preview" aria-label="Prévia do personagem"></div><div class="fields">
+<label>Nome<input id="nickname" maxlength="18" placeholder="Lumi" autocomplete="off"></label>
+<label>Gênero<select id="gender"><option>Livre</option><option>Feminino</option><option>Masculino</option><option>Não binário</option></select></label>
+<label>Pele<select id="skin"><option value="#f0c5a9">Pêssego</option><option value="#ffdfc3">Clara</option><option value="#c78859">Dourada</option><option value="#925333">Marrom</option><option value="#583327">Escura</option></select></label>
+<label>Cabelo<select id="hair"><option>Curto</option><option>Longo</option><option>Coques</option><option>Cacheado</option><option>Raspado</option></select></label>
+<label>Cor do cabelo<select id="color"><option value="#433433">Castanho</option><option value="#242433">Preto</option><option value="#edb858">Loiro</option><option value="#b54729">Ruivo</option><option value="#f387af">Rosa</option></select></label>
+<label>Roupa<select id="outfit"><option>Moletom</option><option>Vestido</option><option>Jardineira</option></select></label>
+<label>Cor da roupa<select id="fabric"><option value="#a992de">Lilás</option><option value="#ef7891">Rosa</option><option value="#5297db">Azul</option><option value="#60ba86">Verde</option><option value="#ffba42">Mel</option></select></label>
+</div></div>
+<div id="guide"><span class="desktop">Ande com WASD ou as setas e pule com Espaço.</span><span class="touch">Segure as setas para andar. Toque em Pular com o outro dedo.</span> A seta ao lado do contador aponta para a estrela mais próxima. Explore sem limite de tempo!</div>
+<button id="start">Entrar no jardim →</button>
+</main></div>
+<button id="music" aria-pressed="true">♫ Música ✓</button>
+<script type="module" src="./game.mjs"></script></html>
