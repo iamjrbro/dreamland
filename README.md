@@ -8,7 +8,7 @@ Como o projeto usa ES Modules, sirva a pasta com um servidor HTTP (por exemplo, 
 ## Controles
 - WASD ou setas: movimentar
 - Espaço: pular
-- Celular: controles na tela
+- Celular: controles na tela com suporte a vários toques. Ao completar o jardim, escolha Jogar de novo.
 
 ## Publicar no GitHub Pages
 O workflow em `.github/workflows/pages.yml` publica automaticamente o conteúdo da raiz sempre que houver push na branch `main`.
@@ -17,7 +17,7 @@ Depois do primeiro deploy, acesse **Settings → Pages** para conferir a fonte G
 https://iamjrbro.github.io/dreamland/
 
 ## Stack
-- Three.js via CDN
+- Three.js r160 local (vendor/three.mjs)
 - HTML, CSS e JavaScript nativo
 
 > Protótipo inicial: mundo explorável, personagem original estilizado, cenário, coleta de 5 estrelas, controles desktop e mobile.
