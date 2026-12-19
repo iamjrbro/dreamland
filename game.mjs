@@ -98,6 +98,8 @@ start.onclick=()=>{ play(); host.appendChild(renderer.domElement); scene.add(pla
   }
   intro.style.display='none';
   running=true; resize();
+  buddy.position.copy(player.position);buddy.position.x+=1.3;
+  ui('hub').hidden=false;life(0);guide();
 };
 function blocked(x,z){
   return (Math.abs(x+10)<2.42 && Math.abs(z+13)<1.98) ||
@@ -127,12 +129,20 @@ function update(dt,t){
     if(Math.hypot(x-p.x,z-p.z)>1) continue;
     group.visible=false;
     count++;
+    state.coins+=2;
+    toast.textContent=world.icon+' +2 moedas · '+count+'/5';
+    if(count===5){
+      state.done=[...new Set([...state.done,state.world])];
+      if(state.trips)delete state.trips[state.world];
+    }
+    persist();
     if(enabled && audio)note(76+count*2,.07);
     if(count<stars.length)saveGame();
     updateQuest();
     clearTimeout(timer);
     if(count===stars.length){
       running=false;
+      ui('hub').hidden=ui('talk').hidden=true;
       checkpoint=null;
       try{localStorage.removeItem(saveKey)}catch{}
       ui('reward').hidden=false;
@@ -141,7 +151,7 @@ function update(dt,t){
       try{localStorage.setItem('dreamland-crown','on')}catch{}
       toast.classList.remove('show');
       document.querySelector('.card h1').textContent=ui('nameTag').textContent+', você conseguiu!';
-      document.querySelector('.card p').textContent='Você encontrou as cinco estrelas e ganhou uma coroa! 👑';
+      document.querySelector('.card p').textContent=world.name+' completo! 👑 '+state.done.length+'/3 mundos. Entre de novo e use Menu → Viagens para explorar.';
       start.textContent='Jogar de novo';
       intro.style.display='grid';
       showAvatar(); intro.scrollTop=0;
@@ -269,7 +279,7 @@ function guide(){
    const distance=Math.hypot(dx,dz);
    if(distance<nearest){nearest=distance;angle=Math.atan2(dz,dx)}
  }
- const label='⭐ '+count+'/'+stars.length+' '+arrows[(Math.round(angle*4/Math.PI)+8)%8];
+ const label=world.icon+' '+count+'/'+stars.length+' '+arrows[(Math.round(angle*4/Math.PI)+8)%8];
  if(quest.textContent!==label)quest.textContent=label;
 }
 
@@ -311,6 +321,7 @@ function saveGame(){
  if(!running)return;
  const {x,z}=player.position;
  checkpoint={x,z,found:stars.flatMap(({group},i)=>group.visible?[]:[i])};
+ state.trips??={};state.trips[state.world]=checkpoint;persist();
  try{localStorage.setItem(saveKey,JSON.stringify(checkpoint))}catch{}
 }
 function pauseGame(){
@@ -325,7 +336,7 @@ function pauseGame(){
  trees.map(t=>'<circle cx="'+t.x+'" cy="'+t.z+'" r=".85" fill="#56946b"/>').join('')+
  stars.filter(s=>s.group.visible).map(({group:g})=>'<path transform="translate('+g.position.x+' '+g.position.z+')" d="M0 -1.6 .45 -.5 1.6 -.5 .7 .3 1 1.5 0 .8 -1 1.5 -.7 .3 -1.6 -.5 -.45 -.5Z" fill="#ffeb67" stroke="#996021" stroke-width=".16"/>').join('')+
  '<circle cx="'+x+'" cy="'+z+'" r=".95" fill="#2864cb" stroke="white" stroke-width=".3"/>';
- atlas.showModal();
+ ui('map').nextElementSibling.textContent='🔵 Você · '+world.icon+' Objetivos restantes';atlas.showModal();
 }
 function resumeGame(){
  atlas.close();
@@ -339,7 +350,7 @@ ui('resume').onclick=resumeGame;
 atlas.oncancel=e=>{e.preventDefault();resumeGame()};
 ui('edit').onclick=()=>{
  atlas.close();
- running=paused=false;
+ running=paused=false;ui("hub").hidden=ui("talk").hidden=true;
  toast.classList.remove('show');
  document.querySelector('.card h1').textContent='Dreamland 🌷';
  document.querySelector('.card p').textContent='Mude seu visual e continue de onde parou.';
@@ -353,6 +364,197 @@ addEventListener('keydown',e=>{
 });
 addEventListener('pagehide',saveGame);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});
+const worlds=[
+ {name:'Jardim',goal:'Reúna as cinco estrelas para iluminar o jardim.',icon:'⭐',sky:0xb9ddd5,lawn:0x8fbd91,tree:0x609b72,gem:0xffda54,spots:stars.map(s=>[s.group.position.x,s.group.position.z])},
+ {name:'Vale de Gelo',goal:'Recupere os cinco cristais azuis entre as montanhas.',icon:'💎',sky:0xc4dafa,lawn:0xe4f4ff,tree:0x5384a0,gem:0x37bcff,spots:[[-13,10],[13,-16],[2,13],[-12,-4],[1,-12]]},
+ {name:'Bosque Lunar',goal:'Encontre as cinco luas perdidas entre os cogumelos.',icon:'🌙',sky:0xc4aceb,lawn:0xa795cb,tree:0x725ca7,gem:0xffb258,spots:[[12,11],[-14,-17],[14,-3],[-8,1],[-1,-6]]}
+];
+const state={coins:0,pet:0,world:0,owned:[],wear:-1,done:[],furniture:[true,false,true],wall:0,phase:0};
+const storeKey='dreamland-life-v1';
+try{Object.assign(state,JSON.parse(localStorage.getItem(storeKey)))}catch{}
+const persist=()=>{try{localStorage.setItem(storeKey,JSON.stringify(state))}catch{}};
+let world=worlds[state.world], nearby=null;
+const frost=new THREE.Group(), forest=new THREE.Group();
+scene.add(frost,forest);
+const snow=mat('#e6fbff'), ice=mat('#81b3d9'), violet=mat('#df91ec');
+for(let i=0;i<16;i++){
+ const x=(i%2?1:-1)*(18+i%3),z=-19+Math.floor(i/2)*5;
+ const mountain=new THREE.Mesh(new THREE.ConeGeometry(3,5+i%4,6),ice);
+ mountain.position.set(x,2,z);frost.add(mountain);
+ const cap=new THREE.Mesh(new THREE.ConeGeometry(1.5,(5+i%4)/2,6),snow);
+ cap.position.set(x,2+(5+i%4)/4+.04,z);frost.add(cap);
+ const a=x*.54;
+ box(forest,a,.6,z,.4,1.3,.4,white);
+ ball(forest,a,1.32,z,1,.64,1,violet,10);
+ for(let j=-1;j<=1;j++)ball(forest,a+j*.48,1.9-.1*Math.abs(j),z,.14,.08,.14,white,8);
+}
+const crescent=new THREE.Shape();
+crescent.moveTo(.24,.48);crescent.bezierCurveTo(-.35,.21,-.18,-.52,.46,-.26);
+crescent.bezierCurveTo(-.25,-1,-.97,.42,.24,.48);
+const shapes=[starGeometry,new THREE.OctahedronGeometry(.56),new THREE.ExtrudeGeometry(crescent,{depth:.1,bevelSize:.02,bevelThickness:.02})];
+function setWorld(){
+ world=worlds[state.world];
+ grass.color.set(world.lawn);leaf.color.set(world.tree);
+ starMat.color.set(world.gem);starMat.emissive.set(world.gem).multiplyScalar(.4);
+ frost.visible=state.world===1;forest.visible=state.world===2;
+ stars.forEach(({group},i)=>{
+   const [x,z]=world.spots[i];
+   group.position.set(x,1,z);
+   group.children[0].geometry=shapes[state.world];
+ });
+}
+setWorld();
+const buddy=new THREE.Group();
+scene.add(buddy);
+const fur=mat('#ffefdc');
+ball(buddy,0,.32,0,.31,.31,.34,fur);
+ball(buddy,0,.61,.09,.32,.3,.29,fur);
+const ears=[];
+for(const side of [-1,1]){
+ ears.push(ball(buddy,side*.16,.93,.06,.09,.27,.09,fur));
+ ball(buddy,side*.12,.63,.35,.035,.05,.032,dark);
+}
+ball(buddy,0,.55,.38,.055,.034,.035,pink);
+ball(buddy,0,.39,-.31,.15,.15,.15,white);
+const pets=['Coelho Nuvem','Gatinho Mel','Urso Cacau','Sem companhia'];
+function stylePet(){
+ buddy.visible=state.pet!==3;
+ fur.color.set([0xffefdc,0xffb955,0xa3755e,0xffffff][state.pet]);
+ for(const ear of ears){
+   ear.scale.set(state.pet ? .13:.09,[.27,.16,.12,.1][state.pet],.1);
+   ear.position.y=state.pet ? .86:.93;
+   ear.position.x=Math.sign(ear.position.x)*(state.pet ? .22:.16);
+ }
+}
+stylePet();
+const friends=[['Flora',-1.6,2,'#dc6087'],['Bento',-10,-10,'#549ac9'],['Sol',8,5,'#eca230']].map(([name,x,z,color])=>{
+ const g=makeCharacter();
+ g.position.set(x,.16,z);g.children[1].material.color.set(color);
+ ball(g,0,1.68,0,.36,.14,.36,mat(color));
+ ball(g,0,2.04,0,.085,.085,.085,starMat);
+ scene.add(g);
+ return {name,g};
+});
+const outfits=['Capa de morango','Cachecol polar','Asas de lavanda'];
+const gear=new THREE.Group();player.add(gear);
+const red=mat('#d63f59'),blue=mat('#38a7ca');
+box(gear,0,.48,-.36,.84,.86,.09,red);
+ball(gear,0,.86,0,.53,.13,.49,blue);
+for(const side of [-1,1]){
+ const wing=ball(gear,side*.56,.68,-.32,.26,.54,.1,violet);
+ wing.rotation.z=-side*.56;
+}
+function equip(){gear.children.forEach((o,i)=>o.visible=Math.min(i,2)===state.wear)}
+equip();
+const night=new THREE.Color(0x263159), daylight=new THREE.Color();
+const hemi=scene.children.find(o=>o.isHemisphereLight);
+function life(dt){
+ state.phase=(state.phase+dt/180)%1;
+ const light=(1+Math.cos(state.phase*2*Math.PI))/2;
+ scene.background.copy(night).lerp(daylight.set(world.sky),light);
+ scene.fog.color.copy(scene.background);
+ sun.intensity=.32+2.18*light;hemi.intensity=1.1+.9*light;
+ const p=player.position,b=buddy.position;
+ const dx=p.x-b.x,dz=p.z-b.z,d=Math.hypot(dx,dz);
+ if(d>1.16){
+   const step=Math.min(d-1.16,dt*5);
+   b.x+=step*dx/d;b.z+=step*dz/d;
+   buddy.rotation.y=Math.atan2(dx,dz);
+ }
+ b.y=d>1.17?.16*Math.abs(Math.sin(clock.elapsedTime*9)):0;
+ nearby=friends.find(f=>f.g.position.distanceTo(p)<3.3);
+ ui('talk').hidden=!nearby;
+ if(nearby){
+   nearby.g.rotation.y=Math.atan2(p.x-nearby.g.position.x,p.z-nearby.g.position.z);
+   ui('talk').textContent='💬 '+nearby.name;
+ }
+ const label=(light>.4?'☀️ ':'🌙 ')+world.name+' · 🪙 '+state.coins+' · Menu';
+ if(ui('hub').textContent!==label)ui('hub').textContent=label;
+}
+const village=ui('village'),panel=ui('panel');
+const pages=['Viagens','Pets','Casa','Loja'];
+function button(parent,label,action,active=false){
+ const el=document.createElement('button');
+ el.textContent=label;el.onclick=action;
+ if(active)el.className='active';
+ parent.appendChild(el);return el;
+}
+function row(label,action,fn,active=false){
+ const r=document.createElement('div');r.className='row';
+ r.textContent=label;panel.appendChild(r);
+ return button(r,action,fn,active);
+}
+function menu(tab){
+ if(!village.open){
+   clearInput();paused=true;saveGame();village.showModal();
+ }
+ ui('wallet').textContent='🪙 '+state.coins+' · '+state.done.length+'/3 mundos';
+ ui('tabs').replaceChildren();
+ pages.forEach((name,i)=>button(ui('tabs'),name,()=>menu(i),tab===i));
+ panel.replaceChildren();
+ if(tab===0){
+   panel.innerHTML='<h2>Passaporte</h2><p>'+world.goal+' Cada coleta vale 2 moedas. Viaje quando quiser. Seu progresso fica salvo em cada mundo.</p>';
+   worlds.forEach((w,i)=>row(w.icon+' '+w.name+(state.done.includes(i)?' ✓':''),i===state.world?'Aqui':'Viajar',()=>{
+     if(i===state.world)return;
+     saveGame();state.world=i;persist();setWorld();
+     checkpoint=state.trips?.[i]||null;
+     village.close();paused=false;start.onclick();saveGame();
+   },i===state.world));
+ }else if(tab===1){
+   panel.innerHTML='<h2>Quem vem com você?</h2>';
+   pets.forEach((name,i)=>row(name,i===state.pet?'Escolhido':'Escolher',()=>{
+     state.pet=i;stylePet();persist();menu(1);
+   },i===state.pet));
+ }else if(tab===2){
+   panel.innerHTML='<h2>Minha casinha</h2><div id="room"><div class="rug"></div><span class="window"></span></div>';
+   const room=ui('room');
+   room.style.setProperty('--wall',['#f8deb8','#b8dfd4','#dbc7f0'][state.wall]);
+   ['🛋️ Sofá','🪴 Planta','🛏️ Cama'].forEach((item,i)=>{
+     if(state.furniture[i]){
+       const obj=document.createElement('span');
+       obj.textContent=item.split(' ')[0];obj.style.left=[24,50,77][i]+'%';obj.style.bottom=[12,17,10][i]+'%';
+       room.appendChild(obj);
+     }
+     row(item,state.furniture[i]?'Guardar':'Colocar',()=>{
+       state.furniture[i]=!state.furniture[i];persist();menu(2);
+     });
+   });
+   button(panel,'Mudar cor da parede',()=>{state.wall=(state.wall+1)%3;persist();menu(2)});
+ }else if(tab===3){
+   panel.innerHTML='<h2>Ateliê da Flora</h2><p>Use as moedas das missões para comprar peças que combinam com sua roupa.</p>';
+   outfits.forEach((name,i)=>{
+     const owned=state.owned.includes(i),wear=state.wear===i,price=4+2*i;
+     row(name,wear?'Tirar':owned?'Vestir':'🪙 '+price,()=>{
+       if(!owned){
+         if(state.coins<price)return;
+         state.coins-=price;state.owned.push(i);
+       }
+       state.wear=wear?-1:i;equip();persist();menu(3);
+     },wear).disabled=!owned&&state.coins<price;
+   });
+ }else if(nearby){
+   const i=friends.indexOf(nearby);
+   panel.innerHTML='<h2>'+nearby.name+'</h2><p></p>';
+   panel.querySelector('p').textContent=ui('nameTag').textContent+', '+[
+     'que bom que você chegou! '+world.goal+' Já achou '+count+' de 5. Quer uma pista?',
+     'eu cuido desta casinha. Quer experimentar uma nova decoração?',
+     'os bichinhos adoram passear por aqui. Quer escolher um amigo?'
+   ][i];
+   button(panel,['Quero uma pista','Decorar a casa','Conhecer os pets'][i],()=>{
+     if(i!==0)return menu(i===1?2:1);
+     const target=stars.find(s=>s.group.visible).group.position;
+     panel.querySelector('p').textContent='Olhe '+(target.x< -3?'à esquerda da trilha':target.x>3?'à direita da trilha':'na trilha')+', '+(target.z<player.position.z?'acima':'abaixo')+' de onde estamos no mapa.';
+   });
+   button(panel,'Até logo!',closeMenu);
+ }
+ panel.parentElement.scrollTop=0;
+}
+function closeMenu(){village.close();paused=false;clearInput();ui('hub').blur();ui('talk').blur()}
+ui('hub').onclick=()=>menu(0);
+ui('talk').onclick=()=>menu(4);
+ui('back').onclick=closeMenu;
+village.oncancel=e=>{e.preventDefault();closeMenu()};
+
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.05);
@@ -366,7 +568,7 @@ function animate(){
    renderer.render(portrait,lens);
    return;
  }
- guide();
+ life(dt);guide();
  const {x,z}=player.position;
  camera.position.lerp(desired.set(x,7.5,z+10),1-Math.pow(.001,dt));
  camera.lookAt(x,.85,z);

@@ -65,6 +65,25 @@ select,input{padding:6px}
 #reward input{display:inline;width:auto}
 [hidden]{display:none!important}
 @media(max-width:440px){#nameTag{display:none}#music,#pause{padding:10px;font-size:14px}#hud{right:110px}}
+
+#hub{position:fixed;top:calc(66px + env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));background:#fffaf0ed;border-radius:18px;font-size:13px}
+#talk{position:fixed;bottom:32%;left:50%;transform:translateX(-50%);background:#fff4ca;white-space:nowrap}
+#village{border:none;border-radius:24px;background:#fffaf0;color:inherit;width:min(94vw,480px);max-height:90dvh;padding:18px}
+#village::backdrop{background:#19393399}
+#village header,#tabs,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#tabs{overflow:auto;margin:14px 0}
+#tabs button{flex:1;padding:9px 6px;font-size:13px}
+#village .active,#village .primary{background:#265e51;color:white}
+#village h2{font-size:21px;margin:6px 0}
+#village .row{margin:8px 0;padding:8px;background:#f4efdf;border-radius:14px}
+#village button{min-height:42px}
+#village button:disabled{opacity:.6}
+#room{height:185px;position:relative;border-radius:16px;background:linear-gradient(var(--wall) 67%,#ba8767 67%);overflow:hidden}
+#room span{position:absolute;font-size:52px;transform:translateX(-50%)}
+#room .rug{position:absolute;width:55%;height:22%;bottom:6%;left:22%;background:#f8ceb4;border:4px double white;border-radius:50%}
+#room .window{top:9%;left:50%;width:62px;height:63px;border:5px solid white;box-shadow:0 3px #99634e;background:linear-gradient(90deg,transparent 46%,white 46% 54%,transparent 54%),linear-gradient(#95dbf1 46%,white 46% 54%,#91c892 54%)}
+#toast{top:32%}
+@media(max-height:480px){#hub{top:60px}#talk{bottom:14%}}
 </style>
 <div id="game"></div>
 <div id="hud"><span id="quest"></span><button id="pause">Ⅱ Mapa</button><span id="nameTag"></span></div>
@@ -82,7 +101,7 @@ select,input{padding:6px}
 <label>Roupa<select id="outfit"><option>Moletom</option><option>Vestido</option><option>Jardineira</option></select></label>
 <label>Cor da roupa<select id="fabric"><option value="#a992de">Lilás</option><option value="#ef7891">Rosa</option><option value="#5297db">Azul</option><option value="#60ba86">Verde</option><option value="#ffba42">Mel</option></select></label>
 </div></div>
-<label id="reward" hidden><input type="checkbox" id="crown"> Usar coroa de estrelas</label><div id="guide"><span class="desktop">Ande com WASD ou as setas e pule com Espaço.</span><span class="touch">Segure as setas para andar. Toque em Pular com o outro dedo.</span> A seta ao lado do contador aponta para a estrela mais próxima. Abra o mapa para pausar. Encontre as cinco estrelas para ganhar uma coroa!</div>
+<label id="reward" hidden><input type="checkbox" id="crown"> Usar coroa de estrelas</label><div id="guide"><span class="desktop">Ande com WASD ou as setas e pule com Espaço.</span><span class="touch">Segure as setas para andar. Toque em Pular com o outro dedo.</span> A seta ao lado do contador aponta para a estrela mais próxima. Abra o mapa para pausar. Use o Menu para viajar, escolher um pet, decorar a casa e comprar roupas. Aproxime-se dos moradores para conversar!</div>
 <button id="start">Entrar no jardim →</button>
 </main></div>
 <button id="music" aria-pressed="true">♫ Música ✓</button>
@@ -94,4 +113,8 @@ select,input{padding:6px}
 <button id="resume">Continuar</button>
 <button id="edit">Voltar ao personagem</button>
 </dialog>
+
+<button id="hub" hidden></button><button id="talk" hidden></button>
+<dialog id="village"><header><strong id="wallet"></strong><button id="back">Voltar ✕</button></header>
+<nav id="tabs"></nav><section id="panel"></section></dialog>
 <script type="module" src="./game.mjs"></script></html>
